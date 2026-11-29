@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.seed import SEED_ROWS
+from app.seed import AUX_ROWS, SEED_ROWS
 
 
 class Store:
@@ -14,12 +14,29 @@ class Store:
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+        # 辅助表（并样确认单、底栖更正、并样受理单）不参与业务模块计数与概览。
+        self._aux: dict[str, list[dict[str, Any]]] = {
+            name: [dict(row) for row in rows] for name, rows in AUX_ROWS.items()
+        }
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
+
+    def aux_rows(self, table: str) -> list[dict[str, Any]]:
+        return self._aux.setdefault(table, [])
+
+    def aux_find(self, table: str, entry_id: int) -> dict[str, Any] | None:
+        for row in self.aux_rows(table):
+            if int(row.get("id", 0)) == entry_id:
+                return row
+        return None
+
+    def aux_next_id(self, table: str) -> int:
+        rows = self.aux_rows(table)
+        return max((int(row.get("id", 0)) for row in rows), default=0) + 1
 
     def find(self, module: str, entry_id: int) -> dict[str, Any] | None:
         for row in self.rows(module):
